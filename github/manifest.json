@@ -1,0 +1,57 @@
+{
+  "manifest_version": 3,
+  "name": "义和团智能翻译",
+  "version": "91.78.13",
+  "description": "基于Ollama的智能网页翻译插件，支持上下文理解和自定义模型",
+  
+  "permissions": [
+    "activeTab",
+    "storage",
+    "contextMenus",
+    "alarms"
+  ],
+  
+  "host_permissions": [
+    "http://localhost/*",
+    "https://*/*",
+    "https://api.openai.com/*",
+    "https://api.deepseek.com/*",
+    "https://api.anthropic.com/*"
+  ],
+  
+  "background": {
+    "service_worker": "background.js"
+  },
+  
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "css": ["styles.css"],
+      "run_at": "document_end"
+    }
+  ],
+  
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "AI智能翻译",
+    "default_icon": {
+      "16": "icon16.png",
+      "48": "icon48.png",
+      "128": "icon128.png"
+    }
+  },
+  
+  "icons": {
+    "16": "icon16.png",
+    "48": "icon48.png",
+    "128": "icon128.png"
+  },
+  
+  "web_accessible_resources": [
+    {
+      "resources": ["translator.js", "styles.css"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}

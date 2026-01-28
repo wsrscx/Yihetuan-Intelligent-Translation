@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>义和团智能翻译</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-container">
+    <div class="header">
+      <img src="icon48.png" alt="AI翻译" class="icon">
+      <h1>义和团智能翻译</h1>
+    </div>
+    
+    <div class="status-section">
+      <div class="status-indicator" id="statusIndicator">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">检测中...</span>
+      </div>
+    </div>
+    
+    <div class="config-section">
+      <h3>API设置</h3>
+      
+      <div class="form-group">
+        <label for="apiType">API类型:</label>
+        <select id="apiType">
+          <option value="ollama">Ollama (本地)</option>
+          <option value="openai">OpenAI</option>
+          <option value="custom">自定义API</option>
+        </select>
+        <small>选择要使用的AI服务类型</small>
+      </div>
+      
+      <!-- Ollama配置 -->
+      <div id="ollamaConfig" class="api-config">
+        <div class="form-group">
+          <label for="ollamaUrl">Ollama服务地址:</label>
+          <input type="text" id="ollamaUrl" placeholder="http://localhost:11434">
+          <small>本地Ollama服务的URL地址</small>
+        </div>
+      </div>
+      
+      <!-- OpenAI配置 -->
+      <div id="openaiConfig" class="api-config" style="display:none;">
+        <div class="form-group">
+          <label for="openaiApiKey">OpenAI API密钥:</label>
+          <input type="password" id="openaiApiKey" placeholder="sk-...">
+          <small>您的OpenAI API密钥</small>
+        </div>
+        <div class="form-group">
+          <label for="openaiApiUrl">OpenAI API地址:</label>
+          <input type="text" id="openaiApiUrl" placeholder="https://api.openai.com/v1">
+          <small>OpenAI API的URL地址</small>
+        </div>
+      </div>
+      
+      <!-- 自定义API配置 -->
+      <div id="customConfig" class="api-config" style="display:none;">
+        <div class="form-group">
+          <label for="customApiUrl">自定义API地址:</label>
+          <input type="text" id="customApiUrl" placeholder="https://api.example.com/v1">
+          <small>自定义API的URL地址</small>
+        </div>
+        <div class="form-group">
+          <label for="customApiKey">自定义API密钥:</label>
+          <input type="password" id="customApiKey" placeholder="可选">
+          <small>自定义API的密钥（如果需要）</small>
+        </div>
+        <div class="form-group">
+          <label for="customApiHeaders">自定义请求头:</label>
+          <textarea id="customApiHeaders" placeholder='{"X-Custom-Header": "value"}' rows="3"></textarea>
+          <small>自定义请求头（JSON格式，可选）</small>
+        </div>
+      </div>
+      
+      <h3>模型设置</h3>
+      
+      <div class="form-group">
+        <label for="model">预设模型:</label>
+        <select id="model">
+          <option value="translategemma:4b">Translate Gemma 4B (推荐)</option>
+          <option value="llama2">Llama 2</option>
+          <option value="mistral">Mistral</option>
+          <option value="codellama">CodeLlama</option>
+          <option value="gemma">Gemma</option>
+          <option value="phi">Phi</option>
+        </select>
+        <small>选择预设的AI模型</small>
+      </div>
+      
+      <div class="form-group">
+        <label for="customModel">自定义模型:</label>
+        <input type="text" id="customModel" placeholder="gpt-3.5-turbo, gpt-4, claude-3, 等">
+        <small>输入自定义模型名称（优先级高于预设模型）</small>
+      </div>
+      
+      <h3>缓存设置</h3>
+      
+      <div class="form-group">
+        <label for="enableCache">启用缓存:</label>
+        <div class="switch-container">
+          <input type="checkbox" id="enableCache" class="switch-input" checked>
+          <label for="enableCache" class="switch-label"></label>
+        </div>
+        <small>缓存翻译结果，避免重复调用API</small>
+      </div>
+      
+      <div class="form-group" id="cacheSettings">
+        <label for="cacheExpiration">缓存过期时间（天）:</label>
+        <input type="number" id="cacheExpiration" min="1" max="365" value="30">
+        <small>翻译结果缓存的过期时间</small>
+      </div>
+      
+      <div class="form-group">
+        <label for="maxCacheSize">最大缓存条目数:</label>
+        <input type="number" id="maxCacheSize" min="100" max="10000" value="1000">
+        <small>缓存的最大条目数量</small>
+      </div>
+      
+      <div class="form-group">
+        <label for="autoCleanup">自动清理:</label>
+        <div class="switch-container">
+          <input type="checkbox" id="autoCleanup" class="switch-input" checked>
+          <label for="autoCleanup" class="switch-label"></label>
+        </div>
+        <small>自动清理过期和未访问的缓存</small>
+      </div>
+      
+      <div class="form-group">
+        <label for="cleanupInterval">清理间隔（小时）:</label>
+        <input type="number" id="cleanupInterval" min="1" max="168" value="24">
+        <small>自动清理的时间间隔</small>
+      </div>
+      
+      <div class="form-group">
+        <label for="timeout">超时时间 (秒):</label>
+        <input type="number" id="timeout" min="30" max="1000" value="1000">
+        <small>API请求超时时间，最大1000秒</small>
+      </div>
+      
+      <div class="form-group">
+        <label for="maxChunkSize">最大文本块大小:</label>
+        <input type="number" id="maxChunkSize" min="500" max="2000" value="1000">
+        <small>分批处理时的文本块大小</small>
+      </div>
+      
+      <div class="form-group">
+        <label for="autoTranslate">自动翻译功能:</label>
+        <div class="switch-container">
+          <input type="checkbox" id="autoTranslate" class="switch-input">
+          <label for="autoTranslate" class="switch-label"></label>
+        </div>
+        <small>检测到非中文网页时自动翻译</small>
+      </div>
+      
+      <div class="form-group" id="autoTranslateSettings" style="display: none;">
+        <label for="targetLanguage">目标语言:</label>
+        <select id="targetLanguage">
+          <option value="zh-CN">简体中文</option>
+          <option value="zh-TW">繁体中文</option>
+          <option value="en">英文</option>
+          <option value="ja">日文</option>
+          <option value="ko">韩文</option>
+        </select>
+        <small>自动翻译的目标语言</small>
+      </div>
+      
+      <div class="form-group" id="sourceLanguageSettings" style="display: none;">
+        <label for="sourceLanguages">源语言过滤:</label>
+        <select id="sourceLanguages" multiple>
+          <option value="en">英文</option>
+          <option value="ja">日文</option>
+          <option value="ko">韩文</option>
+          <option value="fr">法文</option>
+          <option value="de">德文</option>
+          <option value="es">西班牙文</option>
+          <option value="ru">俄文</option>
+          <option value="ar">阿拉伯文</option>
+        </select>
+        <small>按住Ctrl/Cmd键多选，只翻译选中的源语言</small>
+      </div>
+      
+      <div class="form-group" id="autoTranslateDelay" style="display: none;">
+        <label for="translationDelay">翻译延迟 (秒):</label>
+        <input type="number" id="translationDelay" min="1" max="10" value="3">
+        <small>页面加载后等待多少秒开始自动翻译</small>
+      </div>
+      
+      <div class="form-group" id="batchSizeSettings" style="display: none;">
+        <label for="batchSize">批量翻译数量:</label>
+        <input type="number" id="batchSize" min="10" max="500" value="100">
+        <small>每批翻译的文本元素数量（10-500，默认100）</small>
+      </div>
+    </div>
+    
+    <div class="actions-section">
+      <button id="testConnection" class="btn btn-secondary">
+        <span class="btn-icon">🔍</span>
+        测试连接
+      </button>
+      <button id="saveConfig" class="btn btn-primary">
+        <span class="btn-icon">💾</span>
+        保存设置
+      </button>
+      <button id="clearCache" class="btn btn-warning">
+        <span class="btn-icon">🗑️</span>
+        清理缓存
+      </button>
+    </div>
+    
+    <div class="help-section">
+      <h4>使用说明</h4>
+      <ul>
+        <li><strong>选择文本翻译:</strong> 选中网页文本后点击翻译按钮</li>
+        <li><strong>双击翻译:</strong> 双击任意文本快速翻译</li>
+        <li><strong>上下文翻译:</strong> AI会自动关联上下文语境</li>
+        <li><strong>分批处理:</strong> 长文本自动分批处理，避免超时</li>
+        <li><strong>自动翻译:</strong> 检测到非中文网页时自动翻译整个页面</li>
+        <li><strong>缓存功能:</strong> 翻译结果自动缓存，避免重复调用API</li>
+        <li><strong>多API支持:</strong> 支持Ollama、OpenAI和自定义API</li>
+      </ul>
+    </div>
+    
+    <div class="footer">
+      <p>支持Ollama、OpenAI和自定义API • 智能缓存 • 自动清理过期数据</p>
+    </div>
+  </div>
+  
+  <script src="popup.js"></script>
+</body>
+</html>
